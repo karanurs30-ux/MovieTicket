@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CineSeat | Book tickets</title>
+<style>
+:root{--bg:#100d1d;--panel:#211b35;--text:#f7f3ff;--muted:#bcb3d1;--seat:#45385f;--pick:#ffc94d;--taken:#8a3d55;--accent:#a58bfa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 90% 0,#332451 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.5 Arial,sans-serif}
+.top{display:flex;align-items:center;justify-content:space-between;padding:20px max(5vw,20px);border-bottom:1px solid #ffffff15;background:#171326cc}
+.logo{font-size:21px;font-weight:800;letter-spacing:1px}.logo span{color:var(--pick)}
+.logout{border:1px solid #665783;background:transparent;color:#eee;padding:10px 16px;border-radius:9px;cursor:pointer}
+main{max-width:1100px;margin:auto;padding:36px 22px 60px}.hero{padding:25px 0 30px}.eyebrow{color:var(--pick);letter-spacing:3px;font-size:12px;font-weight:bold}.hero h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:10px 0}.hero p{color:var(--muted);margin:0}
+.panel{background:linear-gradient(145deg,#261f3d,#1c172e);border:1px solid #ffffff12;border-radius:18px;padding:24px;margin:18px 0;box-shadow:0 18px 45px #0003}
+.panel h2{margin:0 0 18px;font-size:21px}.movies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.movie{padding:20px;text-align:left;border:1px solid #ffffff1b;border-radius:14px;background:#171327;color:var(--text);cursor:pointer}.movie[aria-pressed=true]{border-color:var(--pick);box-shadow:0 0 0 2px #ffc94d22}.movie .number{font-size:12px;color:var(--pick);letter-spacing:2px}.movie strong{display:block;font-size:23px;margin:6px 0}.movie small{color:var(--muted)}
+.seat-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px}.screen{height:38px;max-width:620px;margin:28px auto 30px;border-top:5px solid #ded5ff;border-radius:50% 50% 0 0/20px 20px 0 0;text-align:center;padding-top:8px;color:#cfc5ed;letter-spacing:5px;font-size:11px}
+#seats{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px;max-width:700px;margin:0 auto 24px}
+#seats button{padding:11px 2px;border-radius:8px 8px 4px 4px;background:var(--seat);color:#fff;font-size:12px}
+#seats button:disabled{background:var(--taken);opacity:.85;cursor:not-allowed}
+#seats button[aria-pressed=true]{background:var(--pick);color:#21172f;font-weight:bold}
+.legend{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;color:var(--muted);font-size:13px}.key{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--seat)}.key.sel{background:var(--pick)}.key.booked{background:var(--taken)}
+.booking-row{display:grid;grid-template-columns:1fr auto;gap:12px}input{min-width:0;padding:13px 15px;border-radius:9px;border:1px solid #51466e;background:#171327;color:white;font-size:15px}button{font:inherit}#book{border:0;border-radius:9px;padding:13px 22px;background:var(--pick);color:#21172f;font-weight:bold;cursor:pointer}
+#msg{min-height:22px;color:var(--pick);margin:12px 0 0}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:480px}td,th{text-align:left;padding:12px 9px;border-bottom:1px solid #ffffff16}th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px}#cancel{margin-top:18px;border:1px solid #745e99;border-radius:9px;padding:10px 15px;background:transparent;color:#eee;cursor:pointer}.empty{color:var(--muted);text-align:center}
+@media(max-width:650px){main{padding:22px 14px 40px}.panel{padding:17px}.movies{grid-template-columns:1fr}#seats{gap:6px}#seats button{font-size:10px;padding:9px 0}.booking-row{grid-template-columns:1fr}.top{padding:16px}}
+</style>
+</head>
+<body>
+<nav class="top"><div class="logo">🎬 CINE<span>SEAT</span></div>
+<form action="/logout" method="post"><button class="logout" type="submit">Log out ↗</button></form></nav>
+<main>
+<section class="hero"><div class="eyebrow">YOUR MOVIE NIGHT STARTS HERE</div><h1>Pick a seat.<br>Make it a movie night.</h1><p>Choose your movie and reserve your favourite seat.</p></section>
+<section class="panel"><h2>Now showing</h2><div class="movies" id="movies"></div></section>
+<section class="panel"><div class="seat-head"><h2>Select your seat</h2><span id="seatCount">80 seats · 8 rows × 10 columns</span></div>
+<div class="screen">SCREEN THIS WAY</div><div id="seats"></div>
+<div class="legend"><span><i class="key"></i>Available</span><span><i class="key sel"></i>Selected</span><span><i class="key booked"></i>Booked</span></div></section>
+<section class="panel"><h2>Complete your booking</h2><div class="booking-row"><input id="name" maxlength="60" placeholder="Enter passenger name" aria-label="Passenger name"><button id="book">Confirm booking</button></div><p id="msg" role="status" aria-live="polite"></p></section>
+<section class="panel"><h2>Recent bookings</h2><div class="table-wrap"><table><thead><tr><th>Name</th><th>Movie</th><th>Seat</th><th>Price</th></tr></thead><tbody id="tickets"></tbody></table></div><button id="cancel">Cancel last booking</button></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let data={movies:[],tickets:[]},movie=0,seat=null;
+function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e;}
+function render(){
+ $('movies').replaceChildren(...data.movies.map((m,i)=>{const b=document.createElement('button');b.className='movie';b.setAttribute('aria-pressed',i===movie);b.append(node('span',`MOVIE 0${i+1}`),node('strong',m.title),node('small',`${i===0?'REGULAR':'IMAX'} EXPERIENCE  ·  ₹${m.price} per seat`));b.onclick=()=>{movie=i;seat=null;render();};return b;}));
+ const letters='ABCDEFGH';
+ $('seats').replaceChildren(...data.movies[movie].seats.map((taken,i)=>{const row=letters[Math.floor(i/10)],col=(i%10)+1;const b=node('button',row+col);b.disabled=taken;b.setAttribute('aria-label',`Row ${row}, seat ${col}${taken?', booked':''}`);b.setAttribute('aria-pressed',seat===i+1);b.onclick=()=>{seat=i+1;render();};return b;}));
+ const rows=data.tickets.map(t=>{const tr=document.createElement('tr');[t.name,t.movie,'Seat '+(letters[Math.floor((t.seat-1)/10)]+((t.seat-1)%10+1)),'₹'+t.price].forEach(v=>tr.append(node('td',v)));return tr;});
+ $('tickets').replaceChildren(...rows);if(!rows.length){const tr=document.createElement('tr'),td=node('td','No bookings yet. Your reservations will appear here.');td.colSpan=4;td.className='empty';tr.append(td);$('tickets').append(tr);}
+}
+async function call(url,body,message){$('msg').textContent='Please wait...';try{const res=await fetch(url,body?{method:'POST',body}:{});const json=await res.json();if(!res.ok){$('msg').textContent=json.error||'Something went wrong.';return;}data=json;seat=null;$('msg').textContent=message;render();}catch(e){$('msg').textContent='Could not contact the server. Please refresh and sign in again.';}}
+$('book').onclick=()=>{if(!seat){$('msg').textContent='Choose an available seat first.';return;}const name=$('name').value.trim();if(!name){$('msg').textContent='Enter your name first.';$('name').focus();return;}call('/api/book',new URLSearchParams({movie,seat,name}),'Booking confirmed. Enjoy your movie!');};
+$('cancel').onclick=()=>call('/api/cancel',new URLSearchParams(),'Last booking cancelled.');
+call('/api/state',null,'');
+</script>
+</body>
+</html>
